@@ -1968,7 +1968,7 @@ export const SECRETARIA_AMBIENTE = [
                                 icon: "articleShortcutIcon",
                                 descripcion: [
                                     "A través de este trámite el vecino podrá inscribirse en el Curso de Manipulación Segura de Alimentos.",
-                                    "Para consultas deberá comunicarse al telefono 3751-302632 o al 3751-606091",
+                                    "Para consultas deberá comunicarse al telefono 3751-302632",
                                     "LUGAR: SALA DE CONFERENCIAS - MUNICIPALIDAD DE ELDORADO."
                                 ],
                                 ctaLabel: "Inscribirse Aqui",
