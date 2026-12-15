@@ -1,3 +1,4 @@
+import { panelHeaders } from '../../lib/panelAuth'
 import { useState, useEffect, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -34,7 +35,7 @@ export default function RegistroColectivoVehiculos() {
         try {
             const res = await fetch('/api/registro-vehiculos/colectivos', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...panelHeaders('vehiculos-carga') },
                 body: JSON.stringify(data),
             })
             const json = await res.json()
@@ -52,7 +53,7 @@ export default function RegistroColectivoVehiculos() {
     async function handleDelete(id, patente) {
         if (!confirm(`¿Eliminar el colectivo con patente ${patente}? Esta acción no se puede deshacer.`)) return
         try {
-            const res = await fetch(`/api/registro-vehiculos/colectivos/${id}`, { method: 'DELETE' })
+            const res = await fetch(`/api/registro-vehiculos/colectivos/${id}`, { method: 'DELETE', headers: panelHeaders('vehiculos-carga') })
             if (!res.ok) {
                 const j = await res.json().catch(() => ({}))
                 throw new Error(j.error || 'Error al eliminar')

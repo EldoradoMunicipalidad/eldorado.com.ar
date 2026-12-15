@@ -22,7 +22,7 @@ function Login({ onLogin }) {
     event.preventDefault()
     setSubmitting(true)
     setError('')
-    const result = await loginCmsAdmin(username, password)
+    const result = await loginCmsAdmin('uru', username, password)
     setSubmitting(false)
     if (result.ok) onLogin()
     else setError(result.error || 'No se pudo iniciar sesión')
@@ -57,7 +57,7 @@ function Login({ onLogin }) {
 }
 
 export default function UruFeedbackAdminPage() {
-  const [authenticated, setAuthenticated] = useState(Boolean(getCmsToken()))
+  const [authenticated, setAuthenticated] = useState(Boolean(getCmsToken('uru')))
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -66,12 +66,12 @@ export default function UruFeedbackAdminPage() {
     setLoading(true)
     setError('')
     try {
-      const token = getCmsToken()
+      const token = getCmsToken('uru')
       const response = await fetch('/api/chat/feedback/summary', {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
       if (response.status === 401) {
-        clearCmsAuth()
+        clearCmsAuth('uru')
         setAuthenticated(false)
         return
       }
@@ -111,7 +111,7 @@ export default function UruFeedbackAdminPage() {
             <button onClick={loadSummary} disabled={loading} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-60">
               <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Actualizar
             </button>
-            <button onClick={() => { clearCmsAuth(); setAuthenticated(false) }} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium">
+            <button onClick={() => { clearCmsAuth('uru'); setAuthenticated(false) }} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium">
               <LogOut className="h-4 w-4" /> Salir
             </button>
           </div>

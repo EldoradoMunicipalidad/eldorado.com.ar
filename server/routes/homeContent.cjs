@@ -21,7 +21,8 @@ const multer = require('multer')
 const { uploadToR2, getSignedUrl, R2_BUCKET, R2_PUBLIC_BASE_URL } = require('../lib/r2.cjs')
 const { requireAdminFor } = require('../authMiddleware.cjs')
 
-const requireAdmin = requireAdminFor(pool, 'admins')
+const { requirePanel } = require('../panelAccess.cjs')
+const requireAdmin = requirePanel(['home'], requireAdminFor(pool, 'admins'))
 
 // ─── Multer config (en memoria — no escribimos a disco) ──────────────
 // El tope de 5MB es porque base64 infla 33% el tamaño original,

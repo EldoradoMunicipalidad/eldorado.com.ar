@@ -7,7 +7,7 @@ import {
 import SectionLayout from '../../assets/components/SectionLayout'
 import { getHomeContent, updateHomeContent } from '../../lib/homeContent'
 import { clearCmsAuth, getCmsToken, loginCmsAdmin } from '../../lib/cmsAuth'
-import { getPageContent, updatePageContent } from '../../lib/pages'
+import { getPageContent, updatePageContent as savePageContent } from '../../lib/pages'
 import { DEFAULT_GOBIERNO_ABIERTO_CONTENT, DEFAULT_GABINETE_MUNICIPAL_CONTENT, DEFAULT_GOBIERNO_ABIERTO_SUBPAGES, GOBIERNO_ABIERTO_SUBPAGE_IDS } from '../../data/GobiernoAbierto/cmsDefaults'
 import GobiernoAbiertoAdmin from './GobiernoAbiertoAdmin'
 import GabineteMunicipalAdmin from './GabineteMunicipalAdmin'
@@ -65,6 +65,8 @@ const DEFAULT_CONTENT = {
   },
 }
 
+const updatePageContent = (pageId, content) => savePageContent(pageId, content, 'home')
+
 const TABS = [
   { id: 'gobierno-abierto', label: 'Gobierno Abierto' },
   { id: 'gabinete', label: 'Gabinete Municipal' },
@@ -91,7 +93,7 @@ function LoginScreen({ onLogin }) {
     e.preventDefault()
     setError('')
     setLoading(true)
-    const result = await loginCmsAdmin(creds.username.trim(), creds.password)
+    const result = await loginCmsAdmin('home', creds.username.trim(), creds.password)
     setLoading(false)
     if (result.ok) onLogin()
     else setError(result.error || 'Credenciales incorrectas')
@@ -525,7 +527,7 @@ function AppSectionEditor({ data, onChange }) {
 
 // ─── Main HomeAdminPage ──────────────────────────────────────────────
 export default function HomeAdminPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState(() => !!getCmsToken())
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!getCmsToken('home'))
   const [content, setContent] = useState(null)
   const [governmentContent, setGovernmentContent] = useState(null)
   const [cabinetContent, setCabinetContent] = useState(null)
@@ -661,7 +663,7 @@ export default function HomeAdminPage() {
   }
 
   const handleLogout = () => {
-    clearCmsAuth()
+    clearCmsAuth('home')
     setIsAuthenticated(false)
     setContent(null)
     setHomeLoadError(null)

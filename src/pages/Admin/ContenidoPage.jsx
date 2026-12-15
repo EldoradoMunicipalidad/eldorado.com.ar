@@ -111,13 +111,13 @@ export default function ContenidoPage() {
   const { pageId } = useParams()
   // ─── Auth (independiente del panel de reclamos) ─────
   const [isAuthenticated, setIsAuthenticated] = useState(
-    () => !!getCmsToken()
+    () => !!getCmsToken('contenido')
   )
   const [loginUser, setLoginUser] = useState('')
   const [loginPass, setLoginPass] = useState('')
   const [loginError, setLoginError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
-  const username = getCmsUsername()
+  const username = getCmsUsername('contenido')
 
   // ─── Content state ─────────────────────────────────
   const [content, setContent] = useState(null)
@@ -263,7 +263,7 @@ export default function ContenidoPage() {
       setAuthLoading(false)
       return
     }
-    const result = await loginCmsAdmin(loginUser.trim(), loginPass)
+    const result = await loginCmsAdmin('contenido', loginUser.trim(), loginPass)
     setAuthLoading(false)
     if (!result.ok) {
       setLoginError(result.error || 'Usuario o contraseña incorrectos')
@@ -277,7 +277,7 @@ export default function ContenidoPage() {
   }
 
   const handleLogout = () => {
-    clearCmsAuth()
+    clearCmsAuth('contenido')
     setIsAuthenticated(false)
   }
 

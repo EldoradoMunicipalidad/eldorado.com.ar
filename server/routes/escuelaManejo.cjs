@@ -12,7 +12,10 @@ const pool = require('../db.cjs')
 const { verifyAdmin, requireAdminFor, makeLoginLimiter, bcrypt } = require('../authMiddleware.cjs')
 
 const ADMIN_TABLE = 'admins_escuela_manejo'
-const requireAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const { requirePanel, legacyOnly, managePanelAccounts } = require('../panelAccess.cjs')
+const requireLegacyAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const requireAdmin = requirePanel(['escuela-manejo'], requireLegacyAdmin)
+const manageAccounts = managePanelAccounts('escuela-manejo')
 const loginLimiter = makeLoginLimiter()
 
 // ─── CONFIG ────────────────────────────────────────────────────────────
@@ -270,7 +273,7 @@ router.patch('/appointments/:id/status', requireAdmin, async (req, res) => {
 
 // ─── AUTH ──────────────────────────────────────────────────────────────
 // Login ADMIN (bcrypt con fallback a djb2 legacy)
-router.post('/auth/login', loginLimiter, async (req, res) => {
+router.post('/auth/login', legacyOnly, loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body
     if (!username || !password) {
@@ -294,7 +297,7 @@ router.post('/auth/login', loginLimiter, async (req, res) => {
 })
 
 // ─── ADMINS management (admin only) ────────────────────────────────
-router.get('/admins', requireAdmin, async (req, res) => {
+router.get('/admins', requireAdmin, manageAccounts, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT username, rol FROM ${ADMIN_TABLE} ORDER BY username`
@@ -305,7 +308,7 @@ router.get('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admins', requireAdmin, async (req, res) => {
+router.post('/admins', requireAdmin, manageAccounts, async (req, res) => {
   try {
     const { username, password, nombre, email } = req.body
     if (!username || !password) {
@@ -327,7 +330,7 @@ router.post('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/admins/:username', requireAdmin, async (req, res) => {
+router.delete('/admins/:username', requireAdmin, manageAccounts, async (req, res) => {
   try {
     if (req.params.username === 'admin') {
       return res.status(400).json({ error: 'No se puede eliminar el admin principal' })
@@ -339,7 +342,7 @@ router.delete('/admins/:username', requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admins/change-password', requireAdmin, async (req, res) => {
+router.post('/admins/change-password', legacyOnly, requireAdmin, async (req, res) => {
   try {
     const { username, newPassword } = req.body
     if (!username || !newPassword) {
@@ -361,7 +364,7 @@ router.post('/admins/change-password', requireAdmin, async (req, res) => {
 })
 
 // ─── SEED (solo si vacío, PUBLICO por compat con bootstrap inicial) ────
-router.post('/seed', async (req, res) => {
+router.post('/seed', requirePanel(['escuela-manejo'], (_req, _res, next) => next()), async (req, res) => {
   try {
     const { rows: existing } = await pool.query('SELECT COUNT(*) as cnt FROM areas_escuela_manejo')
     if (parseInt(existing[0].cnt) > 0) {

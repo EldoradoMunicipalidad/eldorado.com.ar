@@ -11,7 +11,7 @@ export async function getHomeContent() {
 export async function updateHomeContent(content) {
   const res = await fetch(`${API_URL}/api/home-content`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...cmsAuthHeaders() },
+    headers: { 'Content-Type': 'application/json', ...cmsAuthHeaders('home') },
     body: JSON.stringify({ content }),
   })
   if (!res.ok) throw new Error('Error updating home content')
@@ -23,7 +23,7 @@ export async function uploadHomeImage(file) {
   formData.append('image', file)
   const res = await fetch(`${API_URL}/api/home-content/upload`, {
     method: 'POST',
-    headers: cmsAuthHeaders(),
+    headers: cmsAuthHeaders('home'),
     body: formData,
   })
   if (!res.ok) {

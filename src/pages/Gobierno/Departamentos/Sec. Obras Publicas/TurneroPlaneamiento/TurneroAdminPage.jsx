@@ -10,6 +10,8 @@ import {
   deleteArea,
   updateAppointmentStatus,
   authenticateAdmin,
+  getStoredToken,
+  clearStoredToken,
   getConfig,
   saveConfig,
   DAYS_OF_WEEK,
@@ -40,7 +42,7 @@ const COLORS = [
 
 export default function TurneroAdminPage() {
   const [tab, setTab] = useState('areas')
-  const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem('turnero_admin_auth') === 'true')
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getStoredToken()))
   const [loginUser, setLoginUser] = useState('')
   const [loginPass, setLoginPass] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -73,7 +75,6 @@ export default function TurneroAdminPage() {
     }
     const ok = await authenticateAdmin(loginUser.trim(), loginPass)
     if (ok) {
-      sessionStorage.setItem('turnero_admin_auth', 'true')
       setIsAuthenticated(true)
     } else {
       setLoginError('Usuario o contraseña incorrectos')
@@ -81,7 +82,7 @@ export default function TurneroAdminPage() {
   }
 
   const handleLogout = () => {
-    sessionStorage.removeItem('turnero_admin_auth')
+    clearStoredToken()
     setIsAuthenticated(false)
     setLoginUser('')
     setLoginPass('')

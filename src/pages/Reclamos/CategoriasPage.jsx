@@ -1,3 +1,4 @@
+import { clearPanelSession, getPanelSession } from '../../lib/panelAuth'
 import React, { useState, useEffect, useCallback } from 'react'
 import {
   Shield,
@@ -56,7 +57,7 @@ const initialFormState = {
 
 export default function CategoriasPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(
-    () => sessionStorage.getItem('reclamos_admin_auth') === 'true'
+    () => Boolean(getPanelSession('reclamos-categorias'))
   )
   const [loginUser, setLoginUser] = useState('')
   const [loginPass, setLoginPass] = useState('')
@@ -90,11 +91,9 @@ export default function CategoriasPage() {
       return
     }
     setAuthLoading(true)
-    const ok = await authenticateAdmin(loginUser.trim(), loginPass)
+    const ok = await authenticateAdmin('reclamos-categorias', loginUser.trim(), loginPass)
     setAuthLoading(false)
     if (ok) {
-      sessionStorage.setItem('reclamos_admin_auth', 'true')
-      sessionStorage.setItem('reclamos_admin_username', loginUser.trim())
       setIsAuthenticated(true)
     } else {
       setLoginError('Usuario o contraseña incorrectos')
@@ -102,8 +101,7 @@ export default function CategoriasPage() {
   }
 
   const handleLogout = () => {
-    sessionStorage.removeItem('reclamos_admin_auth')
-    sessionStorage.removeItem('reclamos_admin_username')
+    clearPanelSession('reclamos-categorias')
     setIsAuthenticated(false)
     setLoginUser('')
     setLoginPass('')

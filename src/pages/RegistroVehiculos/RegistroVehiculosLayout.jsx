@@ -1,38 +1,16 @@
-import { useState, useEffect } from 'react'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
-
-const SESSION_KEY = 'vehiculo_auth'
+import { clearPanelSession, getPanelSession } from '../../lib/panelAuth'
+import { Outlet, NavLink, Navigate, useNavigate } from 'react-router-dom'
 
 export default function RegistroVehiculosLayout() {
     const navigate = useNavigate()
-    const [session, setSession] = useState(null)
-    const [ready, setReady] = useState(false)
-
-    useEffect(() => {
-        const raw = localStorage.getItem(SESSION_KEY)
-        if (raw) {
-            try {
-                setSession(JSON.parse(raw))
-            } catch {
-                localStorage.removeItem(SESSION_KEY)
-            }
-        }
-        setReady(true)
-    }, [])
+    const session = getPanelSession('vehiculos-carga')
 
     function handleLogout() {
-        localStorage.removeItem(SESSION_KEY)
+        clearPanelSession('vehiculos-carga')
         navigate('/xcsda/login', { replace: true })
     }
 
-    // Mientras valida localStorage, no renderiza nada (evita flash)
-    if (!ready) return null
-
-    // Si no hay sesión, redirige al login
-    if (!session) {
-        window.location.replace('/xcsda/login')
-        return null
-    }
+    if (!session) return <Navigate to="/xcsda/login" replace />
 
     const navItems = [
         { to: '/xcsda', label: 'Inicio', icon: 'dashboard', end: true },

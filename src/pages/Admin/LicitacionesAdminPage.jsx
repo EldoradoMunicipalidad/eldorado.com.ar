@@ -15,7 +15,6 @@ import {
   loginAdmin, listLicitaciones, createLicitacion,
   updateLicitacion, deleteLicitacion, clearStoredToken, getStoredToken,
 } from '../../lib/licitacionesAdmin'
-import { getCmsToken } from '../../lib/cmsAuth'
 
 // ─── Login screen ─────────────────────────────────────────────────────
 function LoginScreen({ onLogin }) {
@@ -310,7 +309,7 @@ function ConfirmDeleteModal({ item, onClose, onConfirm }) {
 
 // ─── Main admin page ─────────────────────────────────────────────────
 export function LicitacionesAdminManager({ embedded = false }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(!!(getStoredToken() || getCmsToken()))
+  const [isAuthenticated, setIsAuthenticated] = useState(Boolean(getStoredToken()))
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(false)
   const [search, setSearch] = useState('')
@@ -379,7 +378,7 @@ export function LicitacionesAdminManager({ embedded = false }) {
     if (embedded) {
       return (
         <div className="flex items-center gap-2 text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-4 text-sm">
-          <AlertCircle className="w-4 h-4 shrink-0" /> La sesión venció. Volvé a ingresar al panel para administrar licitaciones.
+          <AlertCircle className="w-4 h-4 shrink-0" /> <a className="underline" href="/admin/licitaciones">Ingresar con la cuenta de Licitaciones</a>
         </div>
       )
     }

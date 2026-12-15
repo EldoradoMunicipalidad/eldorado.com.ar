@@ -1,3 +1,4 @@
+import { clearPanelSession, getPanelSession, loginPanel, panelHeaders } from '../../lib/panelAuth'
 import React, { useState, useMemo, useEffect } from 'react';
 import SectionLayout from '../../assets/components/SectionLayout';
 import { Section } from '../../assets/components/Section';
@@ -105,7 +106,7 @@ const EMPTY_EDIT_FORM = {
 
 export default function PreinscripcionComercialAdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(
-    () => sessionStorage.getItem('habilitaciones_admin_auth') === 'true'
+    () => Boolean(getPanelSession('habilitaciones'))
   );
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
@@ -154,49 +155,22 @@ export default function PreinscripcionComercialAdminPage() {
     setTimeout(() => setToast(null), 3000);
   };
 
-  // Helper: arma header Authorization Bearer para llamadas a endpoints protegidos.
-  const getAuthHeaders = () => {
-    const user = sessionStorage.getItem('habilitaciones_admin_user');
-    const pass = sessionStorage.getItem('habilitaciones_admin_pass');
-    if (!user || !pass) return {};
-    return { Authorization: `Bearer ${user}:${pass}` };
-  };
+  const getAuthHeaders = () => panelHeaders('habilitaciones');
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
-    if (!loginUser.trim() || !loginPass.trim()) {
-      setLoginError('Completá usuario y contraseña');
-      return;
-    }
-    try {
-      const res = await fetch('/api/habilitaciones/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: loginUser.trim(), password: loginPass }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.authenticated) {
-        // Guardamos username + password en sessionStorage para usarlo como Bearer
-        // en cada llamada a endpoint protegido. Se borra en logout / cerrar pestaña.
-        sessionStorage.setItem('habilitaciones_admin_auth', 'true');
-        sessionStorage.setItem('habilitaciones_admin_user', loginUser.trim());
-        sessionStorage.setItem('habilitaciones_admin_pass', loginPass);
-        setIsAuthenticated(true);
-      } else if (res.status === 429) {
-        setLoginError('Demasiados intentos. Esperá 15 minutos e intentá de nuevo.');
-      } else {
-        setLoginError(data.error || 'Usuario o contraseña incorrectos');
-      }
-    } catch (err) {
-      setLoginError('No se pudo conectar al servidor. Intentá más tarde.');
+    const result = await loginPanel('habilitaciones', loginUser.trim(), loginPass, '/api/habilitaciones/auth/login');
+    if (result.ok) {
+      setLoginPass('');
+      setIsAuthenticated(true);
+    } else {
+      setLoginError(result.error);
     }
   };
 
   const handleLogout = () => {
-    sessionStorage.removeItem('habilitaciones_admin_auth');
-    sessionStorage.removeItem('habilitaciones_admin_user');
-    sessionStorage.removeItem('habilitaciones_admin_pass');
+    clearPanelSession('habilitaciones');
     setIsAuthenticated(false);
     setLoginUser('');
     setLoginPass('');
@@ -217,9 +191,7 @@ export default function PreinscripcionComercialAdminPage() {
         } else if (res.status === 401) {
           // Sesion expirada o invalida — forzar re-login
           setIsAuthenticated(false);
-          sessionStorage.removeItem('habilitaciones_admin_auth');
-          sessionStorage.removeItem('habilitaciones_admin_user');
-          sessionStorage.removeItem('habilitaciones_admin_pass');
+          clearPanelSession('habilitaciones');
           setSolicitudes([]);
           setLoginError('Tu sesión expiró. Volvé a iniciar sesión.');
         } else {

@@ -23,7 +23,8 @@ const { uploadToR2, deleteFromR2, getSignedUrl } = require('../lib/r2.cjs')
 const multer = require('multer')
 
 const ADMIN_TABLE = 'admins'
-const requireAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const { requirePanel } = require('../panelAccess.cjs')
+const requireAdmin = requirePanel(['licitaciones'], requireAdminFor(pool, ADMIN_TABLE))
 const loginLimiter = makeLoginLimiter()
 
 // ─── Multer: PDF en memoria (no escribimos a disco) ──────────────────

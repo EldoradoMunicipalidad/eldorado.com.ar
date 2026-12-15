@@ -8,7 +8,7 @@ export async function uploadCmsDocument(file) {
 
   const res = await fetch(API, {
     method: 'POST',
-    headers: cmsAuthHeaders(),
+    headers: cmsAuthHeaders('home'),
     body: form,
   })
   const data = await res.json().catch(() => ({}))
@@ -22,7 +22,7 @@ export async function uploadCmsImage(file) {
 
   const res = await fetch('/api/pages/upload-image', {
     method: 'POST',
-    headers: cmsAuthHeaders(),
+    headers: cmsAuthHeaders('home'),
     body: form,
   })
   const data = await res.json().catch(() => ({}))

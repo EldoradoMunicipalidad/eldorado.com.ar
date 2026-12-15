@@ -1,22 +1,15 @@
+import { clearPanelSession, getPanelSession, loginPanel } from '../lib/panelAuth'
+
 // Registro de Vehículos — Data layer
 // Endpoints: /api/registro-vehiculos/* (Colectivos + Transporte Especializado)
 // Auth: bearer user:pass en sessionStorage (devuelto por /auth/login)
 
 const API = '/api/registro-vehiculos'
-const TOKEN_KEY = 'registro_vehiculos_admin_token'
+const PANEL = 'vehiculos-admin'
+export const getStoredToken = () => getPanelSession(PANEL)?.token
+export const getStoredAccount = () => getPanelSession(PANEL)
+export const clearStoredToken = () => clearPanelSession(PANEL)
 
-// ─── Token persistente en sessionStorage ──────────────────────────────────────
-export function getStoredToken() {
-  try { return sessionStorage.getItem(TOKEN_KEY) || null } catch { return null }
-}
-export function setStoredToken(t) {
-  try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY) } catch {}
-}
-export function clearStoredToken() {
-  try { sessionStorage.removeItem(TOKEN_KEY) } catch {}
-}
-
-// ─── Auth headers para llamadas admin (Bearer) ───────────────────────
 function getAuthHeaders(json = true) {
   const headers = json ? { 'Content-Type': 'application/json' } : {}
   const t = getStoredToken()
@@ -109,17 +102,9 @@ export async function deleteEspecializado(id) {
 // ─── AUTH ──────────────────────────────────────────────────────────
 // Guarda token en sessionStorage tras login exitoso.
 export async function authenticateAdmin(username, password) {
-  const res = await fetch(`${API}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  })
-  const data = await res.json()
-  if (!res.ok || !data.authenticated) {
-    throw new Error(data.error || 'Credenciales inválidas')
-  }
-  if (data.token) setStoredToken(data.token)
-  return data
+  const result = await loginPanel(PANEL, username, password, `${API}/auth/login`)
+  if (!result.ok) throw new Error(result.error)
+  return getPanelSession(PANEL)
 }
 
 // ─── ADMINS management (requiere admin auth) ───────────────────────

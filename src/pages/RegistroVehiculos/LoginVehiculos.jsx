@@ -1,3 +1,4 @@
+import { loginPanel } from '../../lib/panelAuth'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -13,20 +14,8 @@ export default function LoginVehiculos() {
         setError(null)
         setSubmitting(true)
         try {
-            const res = await fetch('/api/auth/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, password }),
-            })
-            const json = await res.json()
-            if (!res.ok || !json.authenticated) {
-                throw new Error(json.error || 'Credenciales inválidas')
-            }
-            // Guardamos flag de sesión para esta app específica
-            localStorage.setItem('vehiculo_auth', JSON.stringify({
-                username: json.username,
-                ts: Date.now(),
-            }))
+            const result = await loginPanel('vehiculos-carga', username.trim(), password, '/api/auth/login')
+            if (!result.ok) throw new Error(result.error)
             navigate('/xcsda', { replace: true })
         } catch (err) {
             setError(err.message)

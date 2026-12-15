@@ -15,11 +15,11 @@ export async function getPageContent(pageId) {
 }
 
 // ─── Update page content ─────────────────────────────────────────────
-export async function updatePageContent(pageId, content) {
+export async function updatePageContent(pageId, content, panel = 'contenido') {
   try {
     const res = await fetch(`${API}/${pageId}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...cmsAuthHeaders() },
+      headers: { 'Content-Type': 'application/json', ...cmsAuthHeaders(panel) },
       body: JSON.stringify({ content }),
     })
     if (!res.ok) throw new Error('Error al guardar')

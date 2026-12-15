@@ -6,6 +6,7 @@ const multer = require('multer')
 const path = require('path')
 const fs = require('fs')
 const nodemailer = require('nodemailer')
+const { requirePanel, legacyOnly, managePanelAccounts } = require('../panelAccess.cjs')
 
 // ─── Email config (FEROZO) ───────────────────────────────────────────
 const EMAIL_FROM = 'preinscripciones@eldorado.gob.ar'
@@ -138,7 +139,7 @@ const uploadLimiter = rateLimit({
 })
 
 // ─── Auth middleware ──────────────────────────────────────────────────
-function requireAdmin(req, res, next) {
+function requireLegacyAdmin(req, res, next) {
   const auth = req.headers['authorization'] || ''
   const m = auth.match(/^Bearer\s+([^:]+):(.+)$/)
   if (!m) {
@@ -196,6 +197,9 @@ const upload = multer({
 
 // ─── 1. GET /api/habilitaciones ─ Lista paginada con search y status filter ─
 // Protegido: solo admins autenticados pueden listar datos personales (DNI, CUIT, email).
+const requireAdmin = requirePanel(['habilitaciones'], requireLegacyAdmin)
+const manageHabilitacionesAccounts = managePanelAccounts('habilitaciones')
+
 router.get('/', requireAdmin, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1)
@@ -336,7 +340,7 @@ router.post('/', async (req, res) => {
 
 // ─── 3. GET /api/habilitaciones/:id ─ Obtener detalle ───────────────────
 // Protegido: solo admins autenticados pueden ver detalle de una solicitud.
-router.get('/:id', requireAdmin, async (req, res) => {
+router.get('/:id', (req, _res, next) => next(req.params.id === 'admins' ? 'route' : undefined), requireAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT * FROM habilitaciones WHERE id = $1',
@@ -464,7 +468,7 @@ router.post('/upload', uploadLimiter, (req, res) => {
 })
 
 // ─── 7. POST /api/habilitaciones/auth/login ─ Login simple ─────────────
-router.post('/auth/login', loginLimiter, async (req, res) => {
+router.post('/auth/login', legacyOnly, loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body
     if (!username || !password) {
@@ -497,7 +501,7 @@ router.post('/auth/login', loginLimiter, async (req, res) => {
 })
 
 // ─── 8. GET /api/habilitaciones/admins ─ Listar admins ──────────────────
-router.get('/admins', requireAdmin, async (req, res) => {
+router.get('/admins', requireAdmin, manageHabilitacionesAccounts, async (req, res) => {
   try {
     const { rows } = await pool.query(
       'SELECT username, rol, nombre, email, last_login FROM admins ORDER BY username'
@@ -510,7 +514,7 @@ router.get('/admins', requireAdmin, async (req, res) => {
 })
 
 // ─── 9. POST /api/habilitaciones/admins ─ Crear admin ───────────────────
-router.post('/admins', requireAdmin, async (req, res) => {
+router.post('/admins', requireAdmin, manageHabilitacionesAccounts, async (req, res) => {
   try {
     const { username, password, nombre, email } = req.body
     if (!username || !password) {
@@ -538,7 +542,7 @@ router.post('/admins', requireAdmin, async (req, res) => {
 })
 
 // ─── 10. DELETE /api/habilitaciones/admins/:username ─ Eliminar admin ────
-router.delete('/admins/:username', requireAdmin, async (req, res) => {
+router.delete('/admins/:username', requireAdmin, manageHabilitacionesAccounts, async (req, res) => {
   try {
     const { username } = req.params
     if (username === 'admin') {

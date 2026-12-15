@@ -30,6 +30,8 @@ if (!fs.existsSync(uploadsDir)) {
 async function init() {
   console.log('Connecting to Neon PostgreSQL...')
 
+  await pool.query(fs.readFileSync(path.join(__dirname, 'panel-access.sql'), 'utf8'))
+
   // Run turnero schema
   const turneroSql = fs.readFileSync(path.join(__dirname, 'init.sql'), 'utf8')
   try {

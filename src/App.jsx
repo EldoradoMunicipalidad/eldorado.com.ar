@@ -113,6 +113,7 @@ import RegistroColectivoVehiculos from './pages/RegistroVehiculos/RegistroColect
 import RegistroEspecializadoVehiculos from './pages/RegistroVehiculos/RegistroEspecializadoVehiculos'
 import LoginVehiculos from './pages/RegistroVehiculos/LoginVehiculos'
 import UruFeedbackAdminPage from './pages/Admin/UruFeedbackAdminPage'
+import PanelAccessPage from './pages/Admin/PanelAccessPage'
 
 // ─── Subdominio dedicado: expo.eldorado.gob.ar → Expo Eldorado ───────
 const EXPO_HOST = 'expo.eldorado.gob.ar'
@@ -266,6 +267,7 @@ function App() {
           <Route path='/admin/home' element={<HomeAdminPage />} />
           <Route path='/admin/licitaciones' element={<LicitacionesAdminPage />} />
           <Route path='/admin/uru-feedback' element={<UruFeedbackAdminPage />} />
+          <Route path='/admin/accesos' element={<PanelAccessPage />} />
           {/* SECCIÓN GOBIERNO ABIERTO */}
           <Route path="/gobierno-abierto" element={<GobiernoAbiertoPage />} />
           <Route path="/gobierno-abierto/boletin-oficial" element={<BoletinOficialPage />} />

@@ -8,10 +8,15 @@ const pool = require('../db.cjs')
 const { verifyAdmin, requireAdminFor, makeLoginLimiter, bcrypt } = require('../authMiddleware.cjs')
 
 const ADMIN_TABLE = 'admins_registro_vehiculos'
-const requireAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const { requirePanel, legacyOnly, managePanelAccounts } = require('../panelAccess.cjs')
+const requireLegacyAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const requireAdmin = requirePanel(['vehiculos-admin'], requireLegacyAdmin)
+const manageAccounts = managePanelAccounts('vehiculos-admin')
 const loginLimiter = makeLoginLimiter()
 
 // ─── CONFIG (lectura PUBLICA — indica si el módulo está pausado) ──────────
+const requireRecordEditor = requirePanel(['vehiculos-admin', 'vehiculos-carga'], requireLegacyAdmin)
+
 router.get('/config', async (req, res) => {
   try {
     const { rows } = await pool.query("SELECT * FROM config_registro_vehiculos WHERE id = 'default'")
@@ -57,7 +62,7 @@ router.get('/colectivos', async (req, res) => {
 })
 
 // Crear / Borrar: ADMIN
-router.post('/colectivos', requireAdmin, async (req, res) => {
+router.post('/colectivos', requireRecordEditor, async (req, res) => {
   try {
     const data = req.body
     const required = ['tipo_vehiculo', 'marca', 'modelo', 'patente', 'titular']
@@ -85,7 +90,7 @@ router.post('/colectivos', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/colectivos/:id', requireAdmin, async (req, res) => {
+router.delete('/colectivos/:id', requireRecordEditor, async (req, res) => {
   try {
     const { rowCount } = await pool.query('DELETE FROM vehiculos_colectivos WHERE id = $1', [req.params.id])
     if (!rowCount) return res.status(404).json({ error: 'No encontrado' })
@@ -108,7 +113,7 @@ router.get('/especializados', async (req, res) => {
 })
 
 // Crear / Borrar: ADMIN
-router.post('/especializados', requireAdmin, async (req, res) => {
+router.post('/especializados', requireRecordEditor, async (req, res) => {
   try {
     const data = req.body
     const required = ['apellido', 'dni', 'dominio', 'marca', 'modelo', 'licencia', 'resolucion',
@@ -140,7 +145,7 @@ router.post('/especializados', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/especializados/:id', requireAdmin, async (req, res) => {
+router.delete('/especializados/:id', requireRecordEditor, async (req, res) => {
   try {
     const { rowCount } = await pool.query('DELETE FROM vehiculos_especializados WHERE id = $1', [req.params.id])
     if (!rowCount) return res.status(404).json({ error: 'No encontrado' })
@@ -152,7 +157,7 @@ router.delete('/especializados/:id', requireAdmin, async (req, res) => {
 
 // ─── AUTH ──────────────────────────────────────────────────────────
 // Login ADMIN (bcrypt + fallback djb2 legacy para hashes viejos)
-router.post('/auth/login', loginLimiter, async (req, res) => {
+router.post('/auth/login', legacyOnly, loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body
     if (!username || !password) {
@@ -176,7 +181,7 @@ router.post('/auth/login', loginLimiter, async (req, res) => {
 })
 
 // ─── ADMINS management (admin only) ─────────────────────────────────
-router.get('/admins', requireAdmin, async (req, res) => {
+router.get('/admins', requireAdmin, manageAccounts, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT username, nombre, rol, email, created_at FROM ${ADMIN_TABLE} ORDER BY username`
@@ -187,7 +192,7 @@ router.get('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admins', requireAdmin, async (req, res) => {
+router.post('/admins', requireAdmin, manageAccounts, async (req, res) => {
   try {
     const { username, password, nombre, email, rol } = req.body
     if (!username || !password) return res.status(400).json({ error: 'Usuario y contraseña requeridos' })
@@ -209,7 +214,7 @@ router.post('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/admins/:username', requireAdmin, async (req, res) => {
+router.delete('/admins/:username', requireAdmin, manageAccounts, async (req, res) => {
   try {
     // No permitir borrar el primer admin sembrado. Si en el futuro se cambia el
     // username principal, actualizar este check.
@@ -224,7 +229,7 @@ router.delete('/admins/:username', requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admins/change-password', requireAdmin, async (req, res) => {
+router.post('/admins/change-password', legacyOnly, requireAdmin, async (req, res) => {
   try {
     const { username, newPassword } = req.body
     if (!username || !newPassword) return res.status(400).json({ error: 'Datos requeridos' })

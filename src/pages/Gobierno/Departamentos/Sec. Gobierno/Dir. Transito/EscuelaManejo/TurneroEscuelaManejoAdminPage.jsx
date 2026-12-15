@@ -7,6 +7,8 @@ import {
   getAppointments,
   updateAppointmentStatus,
   authenticateAdmin,
+  getStoredToken,
+  clearStoredToken,
   getConfig,
   saveConfig,
 } from '../../../../../../data/turneroEscuelaManejo'
@@ -15,7 +17,7 @@ const PAGE_SIZE = 15
 
 export default function TurneroEscuelaManejoAdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(
-    () => sessionStorage.getItem('escuela_manejo_admin_auth') === 'true'
+    () => Boolean(getStoredToken())
   )
   const [loginUser, setLoginUser] = useState('')
   const [loginPass, setLoginPass] = useState('')
@@ -43,7 +45,6 @@ export default function TurneroEscuelaManejoAdminPage() {
     }
     const ok = await authenticateAdmin(loginUser.trim(), loginPass)
     if (ok) {
-      sessionStorage.setItem('escuela_manejo_admin_auth', 'true')
       setIsAuthenticated(true)
     } else {
       setLoginError('Usuario o contraseña incorrectos')
@@ -51,7 +52,7 @@ export default function TurneroEscuelaManejoAdminPage() {
   }
 
   const handleLogout = () => {
-    sessionStorage.removeItem('escuela_manejo_admin_auth')
+    clearStoredToken()
     setIsAuthenticated(false)
     setLoginUser('')
     setLoginPass('')

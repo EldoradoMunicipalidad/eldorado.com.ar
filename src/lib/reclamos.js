@@ -1,41 +1,15 @@
+import { getPanelAccessStatus, loginPanel, panelHeaders, storePanelSession } from './panelAuth'
+
 // PostgreSQL data layer for Reclamos Ciudadanos
 // Replaces Firebase Firestore + Storage with REST API calls
 
 const API = '/api/reclamos'
 
 // ─── Token persistente en sessionStorage ──────────────────────────────────────
-const TOKEN_KEY = 'reclamos_admin_token'
-
-export function getStoredToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) || null
-  } catch {
-    return null
-  }
+function getAuthHeaders(json = true, panel = 'reclamos') {
+  return { ...(json ? { 'Content-Type': 'application/json' } : {}), ...panelHeaders(panel) }
 }
 
-export function setStoredToken(token) {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token)
-    else sessionStorage.removeItem(TOKEN_KEY)
-  } catch {}
-}
-
-export function clearStoredToken() {
-  try {
-    sessionStorage.removeItem(TOKEN_KEY)
-  } catch {}
-}
-
-// ─── Helper: arma header Authorization Bearer para endpoints protegidos ────────
-function getAuthHeaders(json = true) {
-  const headers = json ? { 'Content-Type': 'application/json' } : {}
-  const token = getStoredToken()
-  if (token) headers['Authorization'] = `Bearer ${token}`
-  return headers
-}
-
-// ─── Generate unique code ────────────────────────────
 export function generarCodigo() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
   let code = 'RC-'
@@ -203,7 +177,7 @@ export async function deleteReclamo(id) {
 export async function crearCategoria(data) {
   const res = await fetch(`${API}/categorias`, {
     method: 'POST',
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders(true, 'reclamos-categorias'),
     body: JSON.stringify(data),
   })
   return await res.json()
@@ -212,7 +186,7 @@ export async function crearCategoria(data) {
 export async function actualizarCategoria(id, data) {
   const res = await fetch(`${API}/categorias/${id}`, {
     method: 'PUT',
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders(true, 'reclamos-categorias'),
     body: JSON.stringify(data),
   })
   return await res.json()
@@ -221,33 +195,22 @@ export async function actualizarCategoria(id, data) {
 export async function eliminarCategoria(id) {
   const res = await fetch(`${API}/categorias/${id}`, {
     method: 'DELETE',
-    headers: getAuthHeaders(false),
+    headers: getAuthHeaders(false, 'reclamos-categorias'),
   })
   return res.ok
 }
 
 // ─── Auth ────────────────────────────────────────────
-export async function authenticateAdmin(username, password) {
-  try {
-    const res = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    const data = await res.json()
-    if (data.authenticated === true && data.token) {
-      setStoredToken(data.token)
-    }
-    return data.authenticated === true
-  } catch (e) {
-    console.warn('authenticateAdmin error:', e.message)
-    return false
-  }
+export async function authenticateAdmin(panel, username, password) {
+  return (await loginPanel(panel, username, password, `${API}/auth/login`)).ok
 }
 
 // ─── Google Auth ────────────────────────────────────
-export async function authenticateWithGoogle() {
+export async function authenticateWithGoogle(panel) {
   try {
+    if ((await getPanelAccessStatus()).active) {
+      return { success: false, error: 'Usa la cuenta de este panel.' }
+    }
     const { signInWithPopup } = await import('firebase/auth')
     const { auth, googleProvider } = await import('./firebase')
     const result = await signInWithPopup(auth, googleProvider)
@@ -261,7 +224,7 @@ export async function authenticateWithGoogle() {
     const data = await res.json()
 
     if (data.authenticated === true && data.token) {
-      setStoredToken(data.token)
+      storePanelSession(panel, { username: data.username, token: data.token })
       return {
         success: true,
         username: data.username,
@@ -285,7 +248,7 @@ export async function authenticateWithGoogle() {
 // ─── Admins CRUD (admin only) ────────────────────────
 export async function getAdmins() {
   try {
-    const res = await fetch(`${API}/admins`, { headers: getAuthHeaders(false) })
+    const res = await fetch(`${API}/admins`, { headers: getAuthHeaders(false, 'reclamos-usuarios') })
     if (res.status === 401) return []
     return await res.json()
   } catch (e) {
@@ -297,7 +260,7 @@ export async function getAdmins() {
 export async function createAdmin(username, password, nombre, email) {
   const res = await fetch(`${API}/admins`, {
     method: 'POST',
-    headers: getAuthHeaders(),
+    headers: getAuthHeaders(true, 'reclamos-usuarios'),
     body: JSON.stringify({ username, password, nombre, email }),
   })
   if (!res.ok) {
@@ -310,7 +273,7 @@ export async function createAdmin(username, password, nombre, email) {
 export async function deleteAdmin(username) {
   const res = await fetch(`${API}/admins/${encodeURIComponent(username)}`, {
     method: 'DELETE',
-    headers: getAuthHeaders(false),
+    headers: getAuthHeaders(false, 'reclamos-usuarios'),
   })
   return res.ok
 }

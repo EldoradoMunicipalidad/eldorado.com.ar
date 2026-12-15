@@ -1,22 +1,14 @@
+import { clearPanelSession, getPanelSession, loginPanel } from '../lib/panelAuth'
+
 // Turnero Escuela de Manejo - PostgreSQL data layer
 // Independiente de Planeamiento y Ambiente - usa /api/escuela-manejo/*
 // Single-area: Autódromo km 4.
 
 const API = '/api/escuela-manejo'
-const TOKEN_KEY = 'turnero_escuela_manejo_admin_token'
+const PANEL = 'escuela-manejo'
+export const getStoredToken = () => getPanelSession(PANEL)?.token
+export const clearStoredToken = () => clearPanelSession(PANEL)
 
-// ─── Token persistente en sessionStorage ──────────────────────────────────────
-export function getStoredToken() {
-  try { return sessionStorage.getItem(TOKEN_KEY) || null } catch { return null }
-}
-export function setStoredToken(t) {
-  try { if (t) sessionStorage.setItem(TOKEN_KEY, t); else sessionStorage.removeItem(TOKEN_KEY) } catch {}
-}
-export function clearStoredToken() {
-  try { sessionStorage.removeItem(TOKEN_KEY) } catch {}
-}
-
-// ─── Auth headers para llamadas admin (Bearer) ───────────────────────
 function getAuthHeaders(json = true) {
   const headers = json ? { 'Content-Type': 'application/json' } : {}
   const t = getStoredToken()
@@ -380,19 +372,6 @@ export function subscribeAppointments(callback) {
 
 // ─── AUTH ─────────────────────────────────────────────
 export async function authenticateAdmin(username, password) {
-  try {
-    const res = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    const data = await res.json()
-    if (data.authenticated === true && data.token) {
-      setStoredToken(data.token)
-    }
-    return data.authenticated === true
-  } catch (e) {
-    console.warn('authenticateAdmin error:', e.message)
-    return false
-  }
+  const result = await loginPanel(PANEL, username, password, `${API}/auth/login`)
+  return result.ok
 }

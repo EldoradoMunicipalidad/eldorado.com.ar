@@ -4,7 +4,7 @@ import { Section } from '../../../../../../assets/components/Section'
 import {
   authenticateAdmin,
   clearStoredToken,
-  getStoredToken,
+  getStoredAccount,
   getColectivos,
   getEspecializados,
   deleteColectivo,
@@ -35,7 +35,7 @@ const inputClass =
 const labelClass = 'block text-sm font-semibold text-slate-700 mb-1.5'
 
 export default function RegistroVehiculosAdminPage() {
-  const [auth, setAuth] = useState(getStoredToken())
+  const [auth, setAuth] = useState(getStoredAccount)
   const [loginForm, setLoginForm] = useState({ username: '', password: '' })
   const [loginError, setLoginError] = useState('')
   const [loggingIn, setLoggingIn] = useState(false)

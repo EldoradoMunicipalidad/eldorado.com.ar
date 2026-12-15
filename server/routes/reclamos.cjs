@@ -6,6 +6,7 @@ const path = require('path')
 const fs = require('fs')
 const bcrypt = require('bcrypt')
 const rateLimit = require('express-rate-limit')
+const { requirePanel, legacyOnly, managePanelAccounts } = require('../panelAccess.cjs')
 
 // ─── Rate limit: 5 intentos cada 15 min por IP ─────────────────────────
 const loginLimiter = rateLimit({
@@ -53,7 +54,7 @@ async function verifyAdminCredential(username, secret) {
   return false
 }
 
-function requireAdmin(req, res, next) {
+function requireLegacyAdmin(req, res, next) {
   const auth = req.headers['authorization'] || ''
   const m = auth.match(/^Bearer\s+([^:]+):(.+)$/)
   if (!m) {
@@ -117,7 +118,7 @@ const upload = multer({
 const firebaseAdmin = require('../firebase-admin.cjs')
 
 // Password-based login (bcrypt contra password_hash)
-router.post('/auth/login', loginLimiter, async (req, res) => {
+router.post('/auth/login', legacyOnly, loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body
     if (!username || !password) {
@@ -158,7 +159,7 @@ router.post('/auth/login', loginLimiter, async (req, res) => {
 // Google Sign-In (replaces password auth in admin panel)
 const ALLOWED_DOMAINS = ['eldorado.gob.ar']
 
-router.post('/auth/google', async (req, res) => {
+router.post('/auth/google', legacyOnly, async (req, res) => {
   try {
     const { idToken } = req.body
     if (!idToken) {
@@ -229,6 +230,11 @@ router.post('/auth/google', async (req, res) => {
 
 // ─── LIST /api/reclamos?page&limit&estado&categoria&sort&order&search ──
 // ADMIN: solo admins autenticados pueden ver datos personales (email, telefono, nombre, direccion)
+const requireAdmin = requirePanel(['reclamos'], requireLegacyAdmin)
+const requireCategories = requirePanel(['reclamos-categorias'], requireLegacyAdmin)
+const requireUsers = requirePanel(['reclamos-usuarios'], requireLegacyAdmin)
+const manageReclamosAccounts = managePanelAccounts('reclamos')
+
 router.get('/', requireAdmin, async (req, res) => {
   try {
     const page = Math.max(1, parseInt(req.query.page) || 1)
@@ -568,7 +574,7 @@ router.get('/categorias', async (req, res) => {
 })
 
 // ADMIN: crear/modificar/borrar categorías
-router.post('/categorias', requireAdmin, async (req, res) => {
+router.post('/categorias', requireCategories, async (req, res) => {
   try {
     const { nombre, icono, color, activa, orden } = req.body
     const { rows } = await pool.query(
@@ -582,7 +588,7 @@ router.post('/categorias', requireAdmin, async (req, res) => {
   }
 })
 
-router.put('/categorias/:id', requireAdmin, async (req, res) => {
+router.put('/categorias/:id', requireCategories, async (req, res) => {
   try {
     const id = parseInt(req.params.id)
     if (isNaN(id)) return res.status(400).json({ error: 'ID inválido' })
@@ -604,7 +610,7 @@ router.put('/categorias/:id', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/categorias/:id', requireAdmin, async (req, res) => {
+router.delete('/categorias/:id', requireCategories, async (req, res) => {
   try {
     const id = parseInt(req.params.id)
     if (isNaN(id)) return res.status(400).json({ error: 'ID inválido' })
@@ -621,7 +627,7 @@ router.delete('/categorias/:id', requireAdmin, async (req, res) => {
 // ADMIN: solo admins pueden listar, crear o borrar otros admins
 // ═══════════════════════════════════════════════════════════════════════
 
-router.get('/admins', requireAdmin, async (req, res) => {
+router.get('/admins', requireUsers, manageReclamosAccounts, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT username, rol, nombre, email FROM admins ORDER BY username`
@@ -632,7 +638,7 @@ router.get('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.post('/admins', requireAdmin, async (req, res) => {
+router.post('/admins', requireUsers, manageReclamosAccounts, async (req, res) => {
   try {
     const { username, password, nombre, email } = req.body
     if (!username || !password) return res.status(400).json({ error: 'Usuario y contraseña requeridos' })
@@ -653,7 +659,7 @@ router.post('/admins', requireAdmin, async (req, res) => {
   }
 })
 
-router.delete('/admins/:username', requireAdmin, async (req, res) => {
+router.delete('/admins/:username', requireUsers, manageReclamosAccounts, async (req, res) => {
   try {
     if (req.params.username === 'admin') return res.status(400).json({ error: 'No se puede eliminar el admin principal' })
     const { rowCount } = await pool.query('DELETE FROM admins WHERE username = $1', [req.params.username])

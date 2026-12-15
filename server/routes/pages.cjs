@@ -8,8 +8,15 @@ const { requireAdminFor } = require('../authMiddleware.cjs')
 const { uploadToR2, getSignedUrl } = require('../lib/r2.cjs')
 const multer = require('multer')
 
-// Las lecturas son públicas; toda modificación del CMS requiere un admin global.
-const requireAdmin = requireAdminFor(pool, 'admins')
+const { requirePanel } = require('../panelAccess.cjs')
+const legacyAdmin = requireAdminFor(pool, 'admins')
+const requireHomeAdmin = requirePanel(['home'], legacyAdmin)
+const requirePageEditor = requirePanel((req) => {
+  const id = req.params.pageId
+  const belongsToHome = id === 'gobierno-abierto' || id.startsWith('gobierno-abierto-') ||
+    ['gabinete-municipal', 'agenda-municipal', 'site-settings'].includes(id)
+  return [belongsToHome ? 'home' : 'contenido']
+}, legacyAdmin)
 
 const documentUpload = multer({
   storage: multer.memoryStorage(),
@@ -44,7 +51,7 @@ router.get('/file/:token', async (req, res) => {
 })
 
 // Carga de PDFs del CMS (boletines y futuros documentos de transparencia).
-router.post('/upload-document', requireAdmin, documentUpload.single('document'), async (req, res) => {
+router.post('/upload-document', requireHomeAdmin, documentUpload.single('document'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Seleccioná un archivo PDF' })
     const result = await uploadToR2({
@@ -66,7 +73,7 @@ router.post('/upload-document', requireAdmin, documentUpload.single('document'),
   }
 })
 
-router.post('/upload-image', requireAdmin, imageUpload.single('image'), async (req, res) => {
+router.post('/upload-image', requireHomeAdmin, imageUpload.single('image'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Seleccioná una imagen' })
     const result = await uploadToR2({
@@ -110,7 +117,7 @@ router.get('/:pageId', async (req, res) => {
 })
 
 // ─── UPDATE page content ─────────────────────────────────────────────
-router.put('/:pageId', requireAdmin, async (req, res) => {
+router.put('/:pageId', requirePageEditor, async (req, res) => {
   try {
     const { pageId } = req.params
     const { content } = req.body

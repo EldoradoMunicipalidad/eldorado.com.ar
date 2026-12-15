@@ -1,3 +1,4 @@
+import { panelHeaders } from '../../lib/panelAuth'
 import { useState, useEffect, useMemo } from 'react'
 
 export default function RegistroEspecializadoVehiculos() {
@@ -32,7 +33,7 @@ export default function RegistroEspecializadoVehiculos() {
         try {
             const res = await fetch('/api/registro-vehiculos/especializados', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...panelHeaders('vehiculos-carga') },
                 body: JSON.stringify(data),
             })
             const json = await res.json()
@@ -50,7 +51,7 @@ export default function RegistroEspecializadoVehiculos() {
     async function handleDelete(id, dominio) {
         if (!confirm(`¿Eliminar el vehículo con dominio ${dominio}? Esta acción no se puede deshacer.`)) return
         try {
-            const res = await fetch(`/api/registro-vehiculos/especializados/${id}`, { method: 'DELETE' })
+            const res = await fetch(`/api/registro-vehiculos/especializados/${id}`, { method: 'DELETE', headers: panelHeaders('vehiculos-carga') })
             if (!res.ok) {
                 const j = await res.json().catch(() => ({}))
                 throw new Error(j.error || 'Error al eliminar')

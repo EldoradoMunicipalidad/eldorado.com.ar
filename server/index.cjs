@@ -5,14 +5,17 @@ const rateLimit = require('express-rate-limit')
 const pool = require('./db.cjs')
 const { askUru } = require('./uruService.cjs')
 const { verifyAdmin, requireAdminFor, makeLoginLimiter, bcrypt } = require('./authMiddleware.cjs')
-// Last deploy: 2026-08-12 - bcrypt + requireAdmin migration for all admin endpoints
+const { router: panelAccessRoutes, requirePanel, legacyOnly, managePanelAccounts } = require('./panelAccess.cjs')
 
 const app = express()
 app.use(cors())
 app.use(express.json({ limit: '50mb' }))
 
 const ADMIN_TABLE = 'admins'
-const requireAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const requireLegacyAdmin = requireAdminFor(pool, ADMIN_TABLE)
+const requireAdmin = requirePanel(['planeamiento'], requireLegacyAdmin)
+const requireUruAdmin = requirePanel(['uru'], requireLegacyAdmin)
+const managePlaneamientoAccounts = managePanelAccounts('planeamiento')
 const loginLimiter = makeLoginLimiter()
 const chatLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -264,7 +267,7 @@ app.patch('/api/appointments/:id/status', requireAdmin, async (req, res) => {
 
 // ─── AUTH ──────────────────────────────────────────────────────────────
 // Login: password contra admins. Devuelve token = "username:password" para Bearer en futuras requests.
-app.post('/api/auth/login', loginLimiter, async (req, res) => {
+app.post('/api/auth/login', legacyOnly, loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body
     if (!username || !password) {
@@ -321,7 +324,7 @@ app.post('/api/seed', requireAdmin, async (req, res) => {
 })
 
 // ─── ADMINS MANAGEMENT (admin only) ────────────────────────────
-app.get('/api/admins', requireAdmin, async (req, res) => {
+app.get('/api/admins', requireAdmin, managePlaneamientoAccounts, async (req, res) => {
   try {
     const { rows } = await pool.query('SELECT username, rol FROM admins ORDER BY username')
     res.json(rows)
@@ -330,7 +333,7 @@ app.get('/api/admins', requireAdmin, async (req, res) => {
   }
 })
 
-app.post('/api/admins', requireAdmin, async (req, res) => {
+app.post('/api/admins', requireAdmin, managePlaneamientoAccounts, async (req, res) => {
   try {
     const { username, password, nombre, email } = req.body
     if (!username || !password) {
@@ -352,7 +355,7 @@ app.post('/api/admins', requireAdmin, async (req, res) => {
   }
 })
 
-app.delete('/api/admins/:username', requireAdmin, async (req, res) => {
+app.delete('/api/admins/:username', requireAdmin, managePlaneamientoAccounts, async (req, res) => {
   try {
     if (req.params.username === 'admin') {
       return res.status(400).json({ error: 'No se puede eliminar el admin principal' })
@@ -364,7 +367,7 @@ app.delete('/api/admins/:username', requireAdmin, async (req, res) => {
   }
 })
 
-app.post('/api/admins/change-password', requireAdmin, async (req, res) => {
+app.post('/api/admins/change-password', legacyOnly, requireAdmin, async (req, res) => {
   try {
     const { username, newPassword } = req.body
     if (!username || !newPassword) {
@@ -432,7 +435,7 @@ app.post('/api/chat/feedback', chatFeedbackLimiter, async (req, res) => {
   }
 })
 
-app.get('/api/chat/feedback/summary', requireAdmin, async (_req, res) => {
+app.get('/api/chat/feedback/summary', requireUruAdmin, async (_req, res) => {
   try {
     const { rows } = await pool.query(`
       SELECT topic, rating, COUNT(*)::int AS votes
@@ -457,6 +460,7 @@ const homeContentRoutes = require('./routes/homeContent.cjs')
 const registroVehiculosRoutes = require('./routes/registroVehiculos.cjs')
 const escuelaManejoRoutes = require('./routes/escuelaManejo.cjs')
 const licitacionesRoutes = require('./routes/licitaciones.cjs')
+app.use('/api/panel-access', panelAccessRoutes)
 app.use('/api/habilitaciones', habilitacionesRoutes)
 app.use('/api/reclamos', reclamosRoutes)
 app.use('/api/pages', pagesRoutes)

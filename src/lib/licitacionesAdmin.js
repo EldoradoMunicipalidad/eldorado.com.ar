@@ -1,71 +1,12 @@
-// Admin Licitaciones — API con Bearer auth contra tabla 'admins' global
-//
-// Login: usa /api/auth/login (endpoint GLOBAL en server/index.cjs) que devuelve
-// { authenticated, username, token: "username:password" } para usar como Bearer.
-// Token persistido en sessionStorage bajo 'licitaciones_admin_token'.
-
-import { getCmsToken } from './cmsAuth'
+import { clearPanelSession, getPanelSession, loginPanel, panelHeaders } from './panelAuth'
 
 const API = '/api/licitaciones'
-const AUTH_API = '/api/auth/login'
-const TOKEN_KEY = 'licitaciones_admin_token'
+const PANEL = 'licitaciones'
+export const getStoredToken = () => getPanelSession(PANEL)?.token
+export const clearStoredToken = () => clearPanelSession(PANEL)
+const authHeader = () => panelHeaders(PANEL)
+export const loginAdmin = (username, password) => loginPanel(PANEL, username, password, '/api/auth/login')
 
-// ─── Token persistente ────────────────────────────────────────────────
-export function getStoredToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) || null
-  } catch {
-    return null
-  }
-}
-
-export function setStoredToken(token) {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token)
-    else sessionStorage.removeItem(TOKEN_KEY)
-  } catch {
-    // sessionStorage puede no estar disponible en contextos embebidos.
-  }
-}
-
-export function clearStoredToken() {
-  try {
-    sessionStorage.removeItem(TOKEN_KEY)
-  } catch {
-    // sessionStorage puede no estar disponible en contextos embebidos.
-  }
-}
-
-// ─── Auth helper ──────────────────────────────────────────────────────
-// Devuelve header Authorization: Bearer <token> si hay token guardado.
-function authHeader() {
-  // Cuando el gestor se usa dentro de /admin/home, reutiliza la sesión del CMS.
-  // Se mantiene el token propio para que /admin/licitaciones siga funcionando.
-  const t = getStoredToken() || getCmsToken()
-  return t ? { Authorization: `Bearer ${t}` } : {}
-}
-
-// ─── Login ────────────────────────────────────────────────────────────
-// Devuelve { ok: true, username } o { ok: false, error }.
-export async function loginAdmin(username, password) {
-  try {
-    const res = await fetch(AUTH_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password }),
-    })
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data.authenticated) {
-      return { ok: false, error: data.error || 'Credenciales inválidas' }
-    }
-    if (data.token) setStoredToken(data.token)
-    return { ok: true, username: data.username }
-  } catch {
-    return { ok: false, error: 'No se pudo conectar al servidor' }
-  }
-}
-
-// ─── Listar (todas, incluso soft-deleted opcionalmente) ──────────────
 export async function listLicitaciones({ includeDeleted = false } = {}) {
   const query = includeDeleted ? '?includeDeleted=true' : ''
   const res = await fetch(`${API}${query}`, { headers: authHeader() })
