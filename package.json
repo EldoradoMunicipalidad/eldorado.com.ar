@@ -18,6 +18,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1113.0",
     "@aws-sdk/s3-request-presigner": "^3.1113.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@tailwindcss/postcss": "^4.1.18",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
@@ -39,7 +40,8 @@
     "react-leaflet": "^5.0.0",
     "react-router-dom": "^7.13.0",
     "react-scroll": "^1.9.3",
-    "recharts": "^3.8.1"
+    "recharts": "^3.8.1",
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.1",

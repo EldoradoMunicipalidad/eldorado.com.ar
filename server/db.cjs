@@ -1,4 +1,9 @@
-const { Pool } = require('pg')
+const { Pool, neonConfig } = require('@neondatabase/serverless')
+const ws = require('ws')
+
+// Node 20 does not include a WebSocket implementation. Neon uses WebSockets
+// to carry PostgreSQL traffic over the HTTPS port when direct TCP is blocked.
+neonConfig.webSocketConstructor = ws
 
 // Se exige DATABASE_URL. Si no está configurada (en Dokploy → Environment), el
 // servidor debe fallar al iniciar — NO caer a un fallback con credenciales.
@@ -10,7 +15,6 @@ if (!connectionString) {
 
 const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false },
   max: 5,
 })
 

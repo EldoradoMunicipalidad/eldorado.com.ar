@@ -1,9 +1,14 @@
 // Run: node server/init-db.js
 // Initializes Neon PostgreSQL tables for Turnero + Habilitaciones
 
-const { Pool } = require('pg')
+const { Pool, neonConfig } = require('@neondatabase/serverless')
+const ws = require('ws')
 const fs = require('fs')
 const path = require('path')
+
+// Node 20 does not include a WebSocket implementation. Use Neon's HTTPS-based
+// transport so startup migrations work when direct PostgreSQL TCP is blocked.
+neonConfig.webSocketConstructor = ws
 
 const connectionString = process.env.DATABASE_URL
 if (!connectionString) {
@@ -13,7 +18,6 @@ if (!connectionString) {
 
 const pool = new Pool({
   connectionString,
-  ssl: { rejectUnauthorized: false },
 })
 
 // Ensure uploads directory exists
